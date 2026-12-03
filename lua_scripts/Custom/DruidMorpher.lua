@@ -48,10 +48,10 @@ end
 local QUERIES = {
     "family = 2 OR ((" .. Like("panther", "gondria", "loque") .. ") AND type = 1)",
     "family = 4 OR " .. Like("arcturis", "grizzly cub"),
-    "family IN (7, 26, 30, 33, 34, 37, 38) OR ((" .. Like("highperch", "wyvern", "heartrazor") .. ") AND type = 1)",
     "family IN (1, 11, 12, 39) OR ((" .. Like("riding wolf", "caribou", "fawn", "bach", "grazer", "giraffe", "gazelle", "zhevra", "snickerfang", "hyena", "tundra scavenger", "mosshoof", "talbuk", "elk", "stag", "mammoth", "elekk", "feathermoon", "hippogryph", "goat", "mustang", "buck", "ram", "twilight serpent") .. ") AND type = 1)",
-    Like("owlkin", "wildkin", "owlbeast", "moonkin"),
+    "family IN (7, 26, 30, 33, 34, 37, 38) OR ((" .. Like("highperch", "wyvern", "heartrazor") .. ") AND type = 1)",
     "(" .. Like("root-walker", "treant", "withered green keeper", "Withered Ancient", "Wood Ent", "Unbound Ent", "Mangrove Ent", "Dispirited Ent", "sapling", "Darnassian Proector", "Crazed Ancient", "Crystalline Keeper", "Irontree", "Force of Nature", "Deeprot", "tender") .. ") AND type = 4",
+    Like("owlkin", "wildkin", "owlbeast", "moonkin"),
     "(" .. Like("sewer beast", "mako", "seal", "rippa", "orca", "lake frenzy", "sporewind frenzy", "underbog frenzy", "yellowgill frenzy", "reef frenzy", "canal frenzy", "muck frenzy", "coilfang frenzy", "sharptooth frenzy", "coastal frenzy", "drakkari frenzy", "loch frenzy", "hooktooth", "mudfin", "shark", "thresh", "eel", "hammerhead", "whitetail", "crocolisk", "sawfin") .. ") AND type = 1"
 }
 
