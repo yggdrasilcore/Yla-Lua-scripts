@@ -1693,7 +1693,7 @@ if EnableItemFilters then
 end
 
 local function CheckAuctions(houseId, callback)
-    CharDBQueryAsync(string.format("SELECT COUNT(*) FROM auctionhouse WHERE itemowner IN (%s) and houseid = %d", botList, houseId),
+    CharDBQueryAsync(string.format("SELECT COUNT(*) FROM auctionhouse WHERE itemowner IN (%s) and houseid = %d AND time > UNIX_TIMESTAMP()", botList, houseId),
 	function(countResult)
 		if countResult then
 			local count = ToGuidNumber(countResult:GetUInt64(0))
