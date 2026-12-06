@@ -2678,7 +2678,7 @@ end
 
 local function AHBot_Cmd(event, player, command)
 	if not player then return end
-	if command:sub(1, 2) == "ah" then
+	if command:lower():sub(1, 2) == "ah" then
 		if player:GetGMRank() < 1 then
 			player:SendBroadcastMessage("You don't have access to this command.")
 			return false
@@ -2686,14 +2686,14 @@ local function AHBot_Cmd(event, player, command)
 	end
 	
 	if blockCommands > os.time() then
-		if command:find("ahbot auctions expire") or command:find("ahbot auctions add") or command:find("ahbot auctions buy") or command:find("ahbot start") then
+		if command:lower():find("ahbot auctions expire") or command:lower():find("ahbot auctions add") or command:lower():find("ahbot auctions buy") or command:lower():find("ahbot start") then
 			player:SendBroadcastMessage("|cFFD8D8E6[Eluna AH Bot GM]|r: This command cannot be used while auctions are being refreshed.")
 			return false
 		end
 	end
 	
 	local name = player:GetName()
-	if command:lower() == "ahbot" or command == "ahbot options" or command == "ahbot help" then
+	if command:lower() == "ahbot" or command:lower() == "ahbot options" or command:lower() == "ahbot help" then
 		player:SendBroadcastMessage(" ")
 		player:SendBroadcastMessage("|cFFD8D8E6[Eluna AH Bot GM]|r: Welcome to the Eluna AH bot menu. Possible subcommands:")
 		player:SendBroadcastMessage("|- .ahbot info: Displays statistics about the auction house bot.")
@@ -2730,7 +2730,7 @@ local function AHBot_Cmd(event, player, command)
 		player:SendBroadcastMessage("Status auction house bot buyer service: "..status)
 		return false
 		
-	elseif command:lower() == "ahbot auctions expire" or command == "ahbot auctions expire all" then
+	elseif command:lower() == "ahbot auctions expire" or command:lower() == "ahbot auctions expire all" then
 		CharDBQueryAsync("UPDATE auctionhouse SET time = 1 WHERE itemowner IN (" .. botList .. ")", function(query)
 			local player = GetPlayerByName(name)
 			SendMessageToGMs("GM "..name.." has set all bot auctions to expire on next auction update. Refreshing auctions cache...")
@@ -2773,7 +2773,7 @@ local function AHBot_Cmd(event, player, command)
 		print("[Eluna AH Bot]: GM "..player:GetGUIDLow().." force bought auctions on all auction houses.")
 		return false
 		
-	elseif command:lower() == "ahbot auctions add" or command == "ahbot auctions add all" or command == "ahbot auction add all" or command == "auctions add all" or command == "auction add all" then
+	elseif command:lower() == "ahbot auctions add" or command:lower() == "ahbot auctions add all" or command:lower() == "ahbot auction add all" or command:lower() == "auctions add all" or command:lower() == "auction add all" then
 		local overrideHouse = 0
 		for _, houseId in ipairs(EnabledAuctionHouses) do
 			overrideHouse = overrideHouse + houseId
@@ -2831,8 +2831,8 @@ local function AHBot_Cmd(event, player, command)
 	elseif command:lower() == "ahbot pause" then
 		player:SendBroadcastMessage("|cFFD8D8E6[Eluna AH Bot GM]|r: Invalid pause time! Please specify a duration between 1 to 24 hours.")
 		return false
-	elseif command:find("ahbot pause ") then
-		local _, _, pauseTime = command:find("ahbot pause (%d+)")
+	elseif command:lower():find("ahbot pause ") then
+		local _, _, pauseTime = command:lower():find("ahbot pause (%d+)")
 		if pauseTime and tonumber(pauseTime) >= 1 and tonumber(pauseTime) <= 24 then
 			pauseTime = tonumber(pauseTime)
 			RemoveEventById(AHBotSellEventId)
@@ -2847,8 +2847,8 @@ local function AHBot_Cmd(event, player, command)
 		end
 		return false
 		
-	elseif command:find("ahbot set batchsize ") then
-		local batchsize = tonumber(command:match("ahbot%s+set%s+batchsize%s+(%d+)"))
+	elseif command:lower():find("ahbot set batchsize ") then
+		local batchsize = tonumber(command:lower():match("ahbot%s+set%s+batchsize%s+(%d+)"))
 		if batchsize and tonumber(batchsize) >= 1 and tonumber(batchsize) <= MaxAuctions then
 			batchsize = tonumber(batchsize)
 			ActionsPerCycle = batchsize
@@ -2859,8 +2859,8 @@ local function AHBot_Cmd(event, player, command)
 		end
 		return false
 		
-	elseif command:find("ahbot set sellcycle ") then
-		local hours = tonumber(command:match("ahbot%s+set%s+sellcycle%s+(%d+)"))
+	elseif command:lower():find("ahbot set sellcycle ") then
+		local hours = tonumber(command:lower():match("ahbot%s+set%s+sellcycle%s+(%d+)"))
 		if hours and tonumber(hours) >= 1 and tonumber(hours) <= 48 then
 			hours = tonumber(hours)
 			AHSellTimer = hours
@@ -2870,8 +2870,8 @@ local function AHBot_Cmd(event, player, command)
 			player:SendBroadcastMessage("|cFFD8D8E6[Eluna AH Bot GM]|r: Invalid sell cycle time! Please specify a number between 1 and 48.")
 		end
 		return false
-	elseif command:find("ahbot set buycycle ") then
-		local hours = tonumber(command:match("ahbot%s+set%s+buycycle%s+([%d%.]+)"))
+	elseif command:lower():find("ahbot set buycycle ") then
+		local hours = tonumber(command:lower():match("ahbot%s+set%s+buycycle%s+([%d%.]+)"))
 		if hours and hours >= 0.1 and hours <= 48 then
 			AHBuyTimer = hours
 			SendMessageToGMs("GM "..name.." has set the auction house bot's buy cycle time has been set to %.1f minutes. Next cycle is in %.1f minutes from now.", 60 * hours, 60 * hours)
