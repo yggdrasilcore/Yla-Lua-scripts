@@ -1693,7 +1693,7 @@ if EnableItemFilters then
 end
 
 local function CheckAuctions(houseId, callback)
-    CharDBQueryAsync(string.format("SELECT COUNT(*) FROM auctionhouse WHERE itemowner IN (%s) and houseid = %d AND time > UNIX_TIMESTAMP()", botList, houseId),
+    CharDBQueryAsync(string.format("SELECT COUNT(*) FROM auctionhouse WHERE itemowner IN (%s) and houseid = %d AND time > UNIX_TIMESTAMP() + %d", botList, houseId, AHSellTimer * 3600),
 	function(countResult)
 		if countResult then
 			local count = ToGuidNumber(countResult:GetUInt64(0))
@@ -2155,7 +2155,10 @@ local function AddAuctions(specificHouse)
 	if AHBotActionDebug then print("[Eluna AH Bot Debug]: Seller - Processing auctions for house ID: " .. houseId) end
 	
 	CheckAuctions(houseId, function(auctionCount) -- Check how many auctions posted by the AH bot are on the AH
-		if (auctionCount < MinAuctions) or (specificHouse or ((auctionCount < MaxAuctions) and (math.random(100) <= RepopulationChance))) then
+		if (auctionCount < MaxAuctions) or specificHouse then
+			local defaultBatch = ActionsPerCycle
+			if auctionCount < MinAuctions then ActionsPerCycle = math.max(ActionsPerCycle, MinAuctions - auctionCount) end
+			if auctionCount < MaxAuctions then ActionsPerCycle = math.min(ActionsPerCycle, MaxAuctions - auctionCount) end
 			local selectedItems = SelectRandomItems()
 			if AHBotActionDebug then print("[Eluna AH Bot Debug]: Seller - Item selection complete.") end
 	
@@ -2282,6 +2285,7 @@ local function AddAuctions(specificHouse)
 						end
 					end
 					
+					ActionsPerCycle = defaultBatch
 					local itemQueryParts = {}
 					local auctionQueryParts = {}
 					local auctionCount = 0
@@ -2483,7 +2487,8 @@ local function AddAuctions(specificHouse)
 								if currentHouse == 0 then
 									if BuyOnStartup then
 										if AHBotActionDebug then print("[Eluna AH Bot Debug]: Seller - Done processing all included auction houses, proceeding to initiate buyers...") end
-										AHBot_BuyAuction()
+										RunCommand("reload auctions")
+										CreateLuaEvent(AHBot_BuyAuction, 60000)
 										SendMessageToGMs("AH bot sellers initiated. Starting buyers...")
 										return
 									end
