@@ -15,6 +15,9 @@ local function SendBroadcastWithCheck(playerGUID, message, itemEntry, itemCount,
 	
 	player:SendBroadcastMessage(message)
 	print("Awarding currency "..itemEntry.." quantity "..itemCount.." to acc "..acc)
+	player:Data():Set("TokenAwardPending", os.time() + 5) -- Keep the account-wide sync from reconciling against a table that does not include this award yet
+	local newCount = player:GetItemCount(itemEntry)
+	CharDBExecute("INSERT INTO ycore_yla.accountwide_currency (accountId, currencyId, count) VALUES (" .. acc .. ", " .. itemEntry .. ", " .. newCount .. ") ON DUPLICATE KEY UPDATE count = " .. newCount)
 	if itemEntry == 20880 then
 		CharDBExecute("UPDATE ycore_yla.account_currencies SET vp = 0 WHERE id = " .. acc)
 		player:RegisterEvent(function(_, _, _, player)

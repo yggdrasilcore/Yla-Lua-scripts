@@ -76,9 +76,8 @@ local function SyncCurrencyOnLogin(player, accountId)
                 print("[AccountCurrency] SyncCurrencyOnLogin: Adding " .. toAdd .. " of currency " .. currencyId .. " to player " .. name)
                 player:AddItem(currencyId, toAdd)
             elseif playerCurrencyCount > accountCurrencyCount then
-                local toRemove = playerCurrencyCount - accountCurrencyCount
-                print("[AccountCurrency] SyncCurrencyOnLogin: Removing " .. toRemove .. " of currency " .. currencyId .. " from player " .. name)
-                player:RemoveItem(currencyId, toRemove)
+                print("[AccountCurrency] SyncCurrencyOnLogin: Updating account currency from " .. accountCurrencyCount .. " to " .. playerCurrencyCount .. " for currency " .. currencyId)
+                UpdateAccountCurrency(accountId, currencyId, playerCurrencyCount)
             end
         end)
     end
@@ -98,6 +97,12 @@ local function AccountWideCurrency(event, player)
         print("[AccountCurrency] AccountWideCurrency: Map change event for player " .. playerName)
         if player:Data():Get("CurrencySynced") then 
             print("[AccountCurrency] AccountWideCurrency: Currency already synced for player " .. playerName .. ", skipping")
+            return 
+        end
+        
+        local tokenAwardPending = player:Data():Get("TokenAwardPending")
+        if tokenAwardPending and tokenAwardPending > os.time() then
+            print("[AccountCurrency] AccountWideCurrency: Token award pending for player " .. playerName .. ", skipping sync")
             return 
         end
         
