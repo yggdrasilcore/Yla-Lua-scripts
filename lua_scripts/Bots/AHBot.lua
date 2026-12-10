@@ -143,11 +143,48 @@ local ItemWeights = {
         [43480]  = 1,   -- Small Feast
         [35223]  = 2,   -- Papa Hummel's Pet Biscuits
         
+        [765]  = 0.25,    -- Silverleaf
+        [2447]  = 0.25,   -- Peacebloom
+        [2449]  = 0.25,   -- Earthroot
         
-        [36905]  = 0.25,   -- Lichbloom
-        [36906]  = 0.25,   -- Icethorn
-        [36901]  = 0.25,   -- Goldclover
-        [37921]  = 0.25,   -- Deadnettle
+        [785]  = 0.15,    -- Mageroyal
+        [2449]  = 0.15,   -- Earthroot
+        [3820]  = 0.15,   -- Stranglekelp
+        [2453]  = 0.15,   -- Bruiseweed
+        [3355]  = 0.15,   -- Wild Steelbloom
+        [3369]  = 0.15,   -- Grave Moss
+        [3356]  = 0.15,   -- Kingsblood
+        [3357]  = 0.15,   -- Liferoot
+        
+        [3818]  = 0.20,   -- Fadeleaf
+        [3821]  = 0.20,   -- Goldthorn
+        [3358]  = 0.20,   -- Khadgar's Whisker
+        [4625]  = 0.20,   -- Firebloom
+        [8831]  = 0.20,   -- Purple Lotus
+        
+        [8838]  = 0.20,   -- Sungrass
+        [8831]  = 0.20,   -- Purple Lotus
+        [8839]  = 0.20,   -- Blindweed
+        [8845]  = 0.20,   -- Ghost Mushroom
+        [8846]  = 0.20,   -- Groomsblood
+        [13464]  = 0.20,  -- Golden Samsan
+        [13463]  = 0.20,  -- Dreamfoil
+        [13465]  = 0.20,  -- Mountain Silversage
+        [13466]  = 0.20,  -- Plaguebloom
+        
+        [22785]  = 0.20,  -- Felweed
+        [22786]  = 0.20,  -- Dreaming Glory
+        [22789]  = 0.20,  -- Terocone
+        
+        [36901]  = 0.25,  -- Goldclover
+        [36904]  = 0.25,  -- Tiger's Lily
+        [36905]  = 0.5,   -- Lichbloom
+        [36906]  = 0.5,   -- Icethorn
+        [36901]  = 0.5,   -- Goldclover
+        [37921]  = 0.5,   -- Deadnettle
+        
+        [50380]  = 0.1,   -- Battered Hilt (H)
+        [50379]  = 0.1,   -- Battered Hilt (A)
         
 		-- Example items to include that the auction house bots will weigh as separate categories.
 		-- Adding weights per item ID here can, for example, ensure that they are always sold by the AH in a desired (relative) quantity.
