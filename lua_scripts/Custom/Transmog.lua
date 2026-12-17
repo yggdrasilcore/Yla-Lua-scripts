@@ -1,30 +1,5 @@
---[[
-4.0
-Transmogrification for Classic & TBC & WoTLK - Gossip Menu
-By Rochet2
-
-Eluna version
-
-TODO:
-Make DB saving even better (Deleting)? What about coding?
-
-Fix the cost formula
-
-TODO in the distant future:
-
-Are the qualities right? Blizzard might have changed the quality requirements.
-What can and cant be used as source or target..?
-
-Cant transmogrify:
-rediculus items -- Foereaper: would be fun to stab people with a fish
--- Cant think of any good way to handle this easily
-
-Cataclysm:
-Test on cata : implement UI xD?
-Item link icon to Are You sure text
-
-Forked by mostly nick :) to include UI, saving, applying and deleting sets, hiding items, and support for certain new weapon combinations.
-]]
+-- Transmogrification for Classic, TBC and WotLK - gossip menu.
+-- By Rochet2 (Eluna version), forked and extended by mostlynick.
 
 local SLOT_ICONS = {
     ["Head"] = "Interface/PaperDoll/UI-PaperDoll-Slot-Head",
@@ -42,9 +17,6 @@ local SLOT_ICONS = {
     ["Ranged"] = "Interface/PaperDoll/UI-PaperDoll-Slot-Ranged",
     ["Tabard"] = "Interface/PaperDoll/UI-PaperDoll-Slot-Tabard",
 }
--- Login (3) runs globally, map change (28) / equip (29) / gossip run in map
--- states. The mog caches are populated per state by the login/map-change
--- handler each state sees; the packet repair handler below reads live DB data.
 
 -- Item GUIDs are 48-bit counters. Eluna's GetUInt64 returns a 64-bit userdata;
 -- convert it to a Lua number (exact up to 2^53) and always serialize it as an
@@ -247,7 +219,7 @@ local Locales = {
     {"How does transmogrification work?", nil, nil, nil, nil, nil, nil, nil, nil}, -- 25
 }
 
-local function LocText(id, p) -- "%s":format("test")
+local function LocText(id, p)
     if Locales[id] then
         local s = Locales[id][p:GetDbcLocale()+1] or Locales[id][1]
         if s then
@@ -256,15 +228,8 @@ local function LocText(id, p) -- "%s":format("test")
     end
     return "Text not found: "..(id or 0)
 end
---[[
-typedef UNORDERED_MAP<uint32, uint32> transmogData
-typedef UNORDERED_MAP<uint32, transmogData> transmogMap
-Per-player mappings now live in player:Data() ("TransmogEntries"/"TransmogData").
-]]
 -- Per-player transmog mappings live in player:Data() (reload-proof, per-player,
--- destroyed on logout) instead of file-local guid-keyed tables that bled
--- between players and broke across states/reloads. The item-vendor ItemCache
--- below stays shared via WorldData.
+-- destroyed on logout). The item-vendor ItemCache stays shared via WorldData.
 local function GetTransmogEntries(player)
     if not player then
         return nil
@@ -319,6 +284,65 @@ local function SetTransmogData(player, t)
     if player then
         player:Data():Set("TransmogData", t)
     end
+end
+
+local function GetTransmogSets(player)
+    if not player then
+        return nil
+    end
+    local v = player:Data():Get("TransmogSets")
+    if v ~= nil and type(v) == "table" and v.AsTable then
+        return v:AsTable()
+    end
+    if type(v) == "table" then
+        return v
+    end
+    return nil
+end
+
+local function SetTransmogSets(player, t)
+    if player then
+        player:Data():Set("TransmogSets", t)
+    end
+end
+
+-- Whole transmogrification table, shared through WorldData: loaded once by the
+-- world state at startup, read by map states, flushed back on logout.
+local function LoadTransmogWorldCache()
+    CharDBQueryAsync("SELECT GUID, FakeEntry, Owner FROM ycore_yla.custom_transmogrification", function(result)
+        local cache = {}
+        if result then
+            repeat
+                local ownerGUID = result:GetUInt32(2)
+                local ownerCache = cache[ownerGUID]
+                if not ownerCache then
+                    ownerCache = {}
+                    cache[ownerGUID] = ownerCache
+                end
+                ownerCache[ToGuidNumber(result:GetUInt64(0))] = result:GetUInt32(1)
+            until not result:NextRow()
+        end
+        SetWorldData("TransmogCache", cache)
+    end)
+end
+
+local function AdoptTransmogWorldCache(player)
+    local shared = GetWorldData("TransmogCache")
+    if shared and shared.AsTable then
+        shared = shared:AsTable()
+    end
+    local playerGUID = player:GetGUIDLow()
+    local cached = type(shared) == "table" and shared[playerGUID] or nil
+    local entries = {}
+    local data = {}
+    if type(cached) == "table" then
+        for itemGUID, fakeEntry in pairs(cached) do
+            entries[itemGUID] = fakeEntry
+            data[itemGUID] = playerGUID
+        end
+    end
+    SetTransmogEntries(player, entries)
+    SetTransmogData(player, data)
 end
 
 local function GetSlotName(slot, locale)
@@ -382,6 +406,7 @@ local function DeleteFakeFromDB(itemGUID, player)
             data[itemGUID] = nil
             SetTransmogData(player, data)
         end
+        player:Data():Set("TransmogDirty", true)
     end
     CharDBExecute("DELETE FROM ycore_yla.custom_transmogrification WHERE GUID = " .. GuidToString(itemGUID))
 end
@@ -407,6 +432,7 @@ local function SetFakeEntry(item, entry)
         local data = GetTransmogData(player) or {}
         data[iGUID] = pGUID
         SetTransmogData(player, data)
+        player:Data():Set("TransmogDirty", true)
         CharDBExecute("REPLACE INTO ycore_yla.custom_transmogrification (GUID, FakeEntry, Owner) VALUES (" .. GuidToString(iGUID) .. ", " .. entry .. ", " .. pGUID .. ")")
     end
 end
@@ -456,7 +482,7 @@ local function SuitableForTransmogrification(player, transmogrified, transmogrif
         return false
     end
     if fierInventoryType == INVTYPE_BAG or
-    fierInventoryType == INVTYPE_RELIC or -- Mostly nick :) - Not sure if this is working properly, I keep seeing librams
+    fierInventoryType == INVTYPE_RELIC or
     fierInventoryType == INVTYPE_FINGER or
     fierInventoryType == INVTYPE_TRINKET or
     fierInventoryType == INVTYPE_AMMO or
@@ -540,7 +566,6 @@ end
 
 local menu_id = math.random(1000)
 
-local sets = {}
 function strsplit(delimiter, text)
     local result = {}
     for match in (text..delimiter):gmatch("(.-)"..delimiter) do
@@ -596,33 +621,35 @@ local function OnGossipSelect(event, player, creature, slotid, uiAction, code)
         local playername = player:GetName()
         
         local guidlow = player:GetGUIDLow()
-        sets[guidlow] = {}
+        SetTransmogSets(player, {})
         
-        CharDBQueryAsync("SELECT PresetID, SetName, SetData FROM ycore_yla.custom_transmogrification_sets WHERE Owner = " .. guidlow, -- Asyncing query as a hybrid between performance and load as I'm too lazy to create a dynamic cache
+        CharDBQueryAsync("SELECT PresetID, SetName, SetData FROM ycore_yla.custom_transmogrification_sets WHERE Owner = " .. guidlow,
             function(result)
                 local player = ResolveTransmogPlayer(playername) -- Refetching current player object
+                local sets = GetTransmogSets(player) or {}
                 if result then
                     local index = 1
                     repeat
                         local PresetID = result:GetString(0)
                         local setName = result:GetString(1)
                         local setData = result:GetString(2)
-                        sets[guidlow][index] = {presetID = PresetID, name = setName, data = setData}
+                        sets[index] = {presetID = PresetID, name = setName, data = setData}
                         index = index + 1
                     until not result:NextRow()
                 end
+                SetTransmogSets(player, sets)
                 local creature = player:GetNearestCreature(10, NPC_Entry) -- Refetching mog NPC
                 if creature then
                 
                     player:GossipMenuAddItem(2, "|TInterface/ICONS/INV_Misc_Book_11:31:31:-24:0|t" .. LocText(22, player), PRESETS + 1, 0)
             
-                    for index, preset in ipairs(sets[guidlow] or {}) do
+                    for index, preset in ipairs(sets) do
                         local presetID = preset.presetID
                         local presetName = preset.name
                         player:GossipMenuAddItem(3, "|TInterface/ICONS/INV_Misc_Statue_02:31:31:-24:0|t" .. presetName, PRESETS + 2, presetID)
                     end
 
-                    if #sets[guidlow] < MaxSets then
+                    if #sets < MaxSets then
                         player:GossipMenuAddItem(3, "|TInterface/GuildBankFrame/UI-GuildBankFrame-NewTab:31:31:-24:0|t" .. LocText(21, player), PRESETS + 3, 0)
                     end
 
@@ -640,7 +667,7 @@ local function OnGossipSelect(event, player, creature, slotid, uiAction, code)
     elseif slotid == PRESETS + 2 then
         local guidlow = player:GetGUIDLow()
         local setspresent
-        for index, preset in ipairs(sets[guidlow] or {}) do
+        for index, preset in ipairs(GetTransmogSets(player) or {}) do
             local presetID = preset.presetID
             local presetName = preset.name
             local presetData = preset.data
@@ -682,7 +709,7 @@ local function OnGossipSelect(event, player, creature, slotid, uiAction, code)
     
     elseif slotid == PRESETS + 21 then
         local guidlow = player:GetGUIDLow()
-        for index, preset in ipairs(sets[guidlow] or {}) do
+        for index, preset in ipairs(GetTransmogSets(player) or {}) do
             local presetID = preset.presetID
             local presetName = preset.name
             local presetData = preset.data
@@ -810,7 +837,7 @@ local function OnGossipSelect(event, player, creature, slotid, uiAction, code)
         local transmogrified = player:GetItemByPos(INVENTORY_SLOT_BAG_0, uiAction)
         local slot = uiAction
         if transmogrified then
-            _items[lowGUID] = {} -- Remove this with logix
+            _items[lowGUID] = {}
             local limit = 0
             local price = 0
             if RequireGold == 1 then
@@ -891,7 +918,6 @@ local function OnGossipSelect(event, player, creature, slotid, uiAction, code)
         end
         if removed then
             player:SendAreaTriggerMessage(LocText(8, player))
-            -- player:PlayDirectSound(3337)
         else
             player:SendNotification(LocText(9, player))
         end
@@ -906,7 +932,6 @@ local function OnGossipSelect(event, player, creature, slotid, uiAction, code)
             if DeleteFakeEntry(transmogrifier) then
                 print(transmogrifier:GetName())
                 player:SendAreaTriggerMessage(LocText(10, player):format(GetSlotName(uiAction, player:GetDbcLocale())))
-                --player:PlayDirectSound(3337)
                 player:EmoteState(66)
                 player:RegisterEvent(function(eventId, delay, repeats, player) -- Hack to fix non-updating item display IDs
                     player:EmoteState(0)
@@ -938,9 +963,7 @@ local function OnGossipSelect(event, player, creature, slotid, uiAction, code)
                                 player:RemoveItem(TokenEntry, TokenAmount)
                             end
                             SetFakeEntry(transmogrified, transmogrifier:GetEntry())
-                            -- transmogrifier:SetNotRefundable(player)
                             transmogrifier:SetBinding(true)
-                            -- player:PlayDirectSound(3337)
                             player:SendAreaTriggerMessage(LocText(12, player):format(GetSlotName(slotid, player:GetDbcLocale())))
                         else
                             player:SendNotification(LocText(17, player))
@@ -962,63 +985,68 @@ local function OnGossipSelect(event, player, creature, slotid, uiAction, code)
     end
 end
 
-local applyMogOnMapChange = {}
-
-local function OnLogin(event, player)
-    local playerGUID = player:GetGUIDLow()
-    if event == 28 and not applyMogOnMapChange[playerGUID] then
-        return
+local function EnsureTransmogCache(player)
+    if GetTransmogEntries(player) == nil then
+        AdoptTransmogWorldCache(player)
     end
-    local playername = player:GetName()
-    applyMogOnMapChange[playerGUID] = nil
-
-    SetTransmogEntries(player, {})
-    SetTransmogData(player, {})
-    CharDBQueryAsync("SELECT GUID, FakeEntry FROM ycore_yla.custom_transmogrification WHERE Owner = "..playerGUID, function(result)
-        local player = ResolveTransmogPlayer(playername)
-        if not player then
-            applyMogOnMapChange[playerGUID] = true
-            return
-        end
-        local entries = {}
-        local data = {}
-        if result then
-            repeat
-                local itemGUID = ToGuidNumber(result:GetUInt64(0))
-                local fakeEntry = result:GetUInt32(1)
-                data[itemGUID] = playerGUID
-                entries[itemGUID] = fakeEntry
-            until not result:NextRow()
-
-            for slot = EQUIPMENT_SLOT_START, EQUIPMENT_SLOT_END-1 do
-                local item = player:GetItemByPos(INVENTORY_SLOT_BAG_0, slot)
-                if item then
-                    local fentry = entries[item:GetGUIDLow()]
-                    if fentry then
-                        player:SetUInt32Value(PLAYER_VISIBLE_ITEM_1_ENTRYID + (item:GetSlot() * ITEM_SLOT_MULTIPLIER), fentry)
-                    end
-                end
-            end
-        end
-        SetTransmogEntries(player, entries)
-        SetTransmogData(player, data)
-    end)
 end
 
-local function OnLogout(event, player)
-    -- Transmog mappings live in player:Data() and are destroyed on logout.
-    applyMogOnMapChange[player:GetGUIDLow()] = nil
+local function ApplyMogNow(player)
+    local entries = GetTransmogEntries(player)
+    if not entries then
+        return
+    end
+    for slot = EQUIPMENT_SLOT_START, EQUIPMENT_SLOT_END-1 do
+        local item = player:GetItemByPos(INVENTORY_SLOT_BAG_0, slot)
+        local fentry = item and entries[item:GetGUIDLow()]
+        if fentry then
+            player:SetUInt32Value(PLAYER_VISIBLE_ITEM_1_ENTRYID + (item:GetSlot() * ITEM_SLOT_MULTIPLIER), fentry)
+        end
+    end
+end
+
+local function OnMapChange(event, player)
+    EnsureTransmogCache(player)
+    ApplyMogNow(player)
+end
+
+local function OnLogin(event, player)
+    EnsureTransmogCache(player)
+    ApplyMogNow(player)
 end
 
 local function OnEquip(event, player, item, bag, slot)
-    local fentry = GetFakeEntry(item)
+    if not item then
+        return
+    end
+    EnsureTransmogCache(player) -- Items load before map enter, so the cache must be in place here
+    local entries = GetTransmogEntries(player)
+    local fentry = entries and entries[item:GetGUIDLow()]
     if fentry then
-        if item:GetOwnerGUID() ~= player:GetGUID() then
-            DeleteFakeFromDB(item:GetGUIDLow(), player)
-            return
-        end
         player:SetUInt32Value(PLAYER_VISIBLE_ITEM_1_ENTRYID + (slot * ITEM_SLOT_MULTIPLIER), fentry)
     end
+end
+
+local function OnLogout(event, player)
+    if not player:Data():Get("TransmogDirty") then
+        return
+    end
+    local shared = GetWorldData("TransmogCache")
+    if shared and shared.AsTable then
+        shared = shared:AsTable()
+    end
+    if type(shared) ~= "table" then
+        shared = {}
+    end
+    local playerGUID = player:GetGUIDLow()
+    local entries = GetTransmogEntries(player)
+    if entries and next(entries) then
+        shared[playerGUID] = entries
+    else
+        shared[playerGUID] = nil
+    end
+    SetWorldData("TransmogCache", shared)
+    player:Data():Set("TransmogDirty", nil)
 end
 
 if PrepareDBTable and GetStateMapId() == -1 then
@@ -1230,7 +1258,6 @@ local function PlayerHasEnoughFreeSlots(player, requiredSlots)
 		end
 	end
 
-	--print("Total free slots found: " .. freeSlots)
 	return freeSlots >= requiredSlots
 end
 
@@ -1523,19 +1550,16 @@ local function MogVendorSelect(event, player, object, sender, intid, code)
 		DisplaySlotItems(player, object, items, intid, 24000)
 
 	elseif intid == 6000000 then
-		--print("Search input received. Code: " .. (code or "nil"))
 		if code then
 			if code ~= "" then
 				currentSearchTerm = code:lower()
 				print("[Transmog item vendor]: "..player:GetName().." is searching for: " .. currentSearchTerm)
 				ItemCache.GenerateSearchMenu(player, object, 1)
 			else
-				--print("Empty search term received")
 				player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_misc_spyglass_01:31:31:-24:0|tPlease enter a valid search term", 0, 5000003)
 				player:GossipSendMenu(12, object)
 			end
 		else
-			--print("Search was canceled")
 			MogVendorHello(event, player, object)
 		end
 	elseif intid > 8000000 and intid < 8100000 then
@@ -1731,13 +1755,11 @@ end
 
 if GetStateMapId() == -1 then -- World stuff
     ItemCache.LoadCache()
+    LoadTransmogWorldCache()
     RegisterPlayerEvent(3, OnLogin)
-    for _, _p in ipairs(GetPlayersInWorld() or {}) do -- Catch-up for already-online players (server start or reload).
-        OnLogin(3, _p)
-    end
-else -- Map stuff
-    RegisterPlayerEvent(28, OnLogin) -- On map change, in case player zones into expired/invalid instance
     RegisterPlayerEvent(4, OnLogout)
+else -- Map stuff
+    RegisterPlayerEvent(28, OnMapChange) -- On map enter, adopt the world cache and apply mogs
     RegisterPlayerEvent(29, OnEquip)
     RegisterPacketEvent(0x2A8, 5, OnRepair)
     RegisterCreatureGossipEvent(NPC_Entry, 1, OnGossipHello)
@@ -1745,7 +1767,7 @@ else -- Map stuff
     RegisterCreatureGossipEvent(TRANSMOG_VENDOR_NPC_ID, 1, MogVendorHello)
     RegisterCreatureGossipEvent(TRANSMOG_VENDOR_NPC_ID, 2, MogVendorSelect)
     for _, _p in ipairs(GetStateMap() and GetStateMap():GetPlayers() or {}) do -- Catch-up for already-online players (server start or reload).
-        OnLogin(3, _p)
+        OnMapChange(28, _p)
     end
 end
 
