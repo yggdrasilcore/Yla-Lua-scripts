@@ -8,6 +8,49 @@ local TOKEN_ITEMS = {
     ["Activity Tokens"] = 37742,
 }
 
+-- Gift box entries, one per ribbon color. Keep in sync with clientShop.lua.
+local GIFT_COLORS = {
+    { name = "Red", itemID = 5043 },
+    { name = "Blue", itemID = 5044 },
+    { name = "Green", itemID = 17305 },
+    { name = "Purple", itemID = 17308 },
+}
+
+-- Marker stored in the gift item's text so the open hook can recognise it.
+local GIFT_MARKER = "yggdrasil-gift"
+
+-- Gift Letter item (see yggdrasilcore data/sql/updates/db_world/2026_12_24_00.sql).
+local GIFT_LETTER_ITEM_ID = 99001
+local NOTE_MAX_LENGTH = 200
+
+-- Store spells that only a specific class can use (mirrors PurchaseSpell).
+local CLASS_RESTRICTED_SPELLS = {
+    [28271] = 8,
+    [28272] = 8,
+    [61025] = 8,
+    [61305] = 8,
+    [61721] = 8,
+    [61780] = 8,
+}
+
+if GetStateMapId() == -1 then -- World state only, avoids concurrent DDL from map states
+    CharDBExecute([[
+        CREATE TABLE IF NOT EXISTS ycore_yla.store_gifts (
+            gift_item_guid INT UNSIGNED NOT NULL,
+            item_entry INT UNSIGNED NOT NULL DEFAULT 0,
+            item_count INT UNSIGNED NOT NULL DEFAULT 0,
+            spell_id INT UNSIGNED NOT NULL DEFAULT 0,
+            note TEXT NOT NULL,
+            sender_guid INT UNSIGNED NOT NULL DEFAULT 0,
+            sender_name VARCHAR(64) NOT NULL DEFAULT '',
+            created_at INT UNSIGNED NOT NULL DEFAULT 0,
+            claimed_by INT UNSIGNED NOT NULL DEFAULT 0,
+            claimed_at INT UNSIGNED NOT NULL DEFAULT 0,
+            PRIMARY KEY (gift_item_guid)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ]])
+end
+
 local itemsInfo = {
     [0] = {
         -- Home tab
@@ -24,6 +67,11 @@ local itemsInfo = {
         { id = 5041, name = "Demonic Scroll", itemType = "item", quantity = "1", costType = "Vote Tokens",    cost = 25 },
         { id = 5041, name = "Demonic Scroll", itemType = "item", quantity = "1", costType = "Community Tokens",    cost = 5 },
         { id = 4427, name = "Enchant Scroll", itemType = "item", quantity = "1", costType = "Community Tokens",    cost = 2 },
+        -- Gift wrappers
+        { id = 5042, name = "Red Ribboned Wrapping Paper", itemType = "item", quantity = "1", costType = "Activity Tokens", cost = 5 },
+        { id = 5048, name = "Blue Ribboned Wrapping Paper", itemType = "item", quantity = "1", costType = "Activity Tokens", cost = 5 },
+        { id = 17304, name = "Green Ribboned Wrapping Paper", itemType = "item", quantity = "1", costType = "Activity Tokens", cost = 5 },
+        { id = 17307, name = "Purple Ribboned Wrapping Paper", itemType = "item", quantity = "1", costType = "Activity Tokens", cost = 5 },
     },
     [1] = {
         --  Spells tab
@@ -110,7 +158,6 @@ local itemsInfo = {
         { id = 32616, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 32617, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 32622, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
-        { id = 33816, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 33818, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 35349, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 35350, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
@@ -125,7 +172,6 @@ local itemsInfo = {
         { id = 45180, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 46767, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 49646, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
-        { id = 49693, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 54847, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 54857, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 56806, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
@@ -165,7 +211,6 @@ local itemsInfo = {
         { id = 32616, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 32617, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 32622, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
-        { id = 33816, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 33818, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 35349, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 35350, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
@@ -180,7 +225,6 @@ local itemsInfo = {
         { id = 45180, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 46767, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 49646, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
-        { id = 49693, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 54847, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 54857, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 56806, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
@@ -324,6 +368,104 @@ local function DeductPlayerCurrency(player, costType, totalCost)
     end
 end
 
+local function IsClassAllowed(player, allowableClass)
+    if not allowableClass or allowableClass <= 0 then
+        return true
+    end
+
+    return bit_and(allowableClass, 2 ^ (player:GetClass() - 1)) ~= 0
+end
+
+local CLASS_NAMES = {
+    [1] = "Warrior",
+    [2] = "Paladin",
+    [3] = "Hunter",
+    [4] = "Rogue",
+    [5] = "Priest",
+    [6] = "Death Knight",
+    [7] = "Shaman",
+    [8] = "Mage",
+    [9] = "Warlock",
+    [11] = "Druid",
+}
+
+local function GetClassName(classID)
+    return CLASS_NAMES[classID] or ("class " .. tostring(classID))
+end
+
+-- 0 and 0xFFFFFFFF (-1 in the DB) mean all classes.
+local function GetAllowableClassNames(allowableClass)
+    if not allowableClass or allowableClass == 0 or allowableClass == 4294967295 then
+        return nil
+    end
+
+    -- Plural names, for "only for Mages" messages.
+    local names = {}
+    for classID = 1, 11 do
+        if CLASS_NAMES[classID] and bit_and(allowableClass, 2 ^ (classID - 1)) ~= 0 then
+            table.insert(names, CLASS_NAMES[classID] .. "s")
+        end
+    end
+
+    if #names == 0 then
+        return nil
+    end
+
+    return table.concat(names, ", ")
+end
+
+local function CreateGift(player, entry, giftColor, giftNote)
+    local color = GIFT_COLORS[giftColor]
+    if not color then
+        return player:SendBroadcastMessage("Invalid gift color.")
+    end
+
+    local itemID = tonumber(entry.id)
+    local quantity = tonumber(entry.quantity)
+    local costType = entry.costType
+    local totalCost = tonumber(entry.cost)
+
+    local note = ""
+    if giftNote then
+        note = string.sub(giftNote, 1, NOTE_MAX_LENGTH)
+        if note:gsub("%s", "") == "" then
+            note = ""
+        end
+    end
+
+    local itemEntry, itemCount, spellID = 0, 0, 0
+    if entry.itemType == "item" then
+        itemEntry = itemID
+        itemCount = quantity
+    else
+        spellID = itemID
+    end
+
+    local gift = player:AddItem(color.itemID, 1)
+    if not gift or gift:GetCount() ~= 1 then
+        return player:SendBroadcastMessage("Unable to add the gift to your inventory.")
+    end
+
+    gift:SetText(GIFT_MARKER, false)
+    gift:SetGiftCreator(player)
+
+    CharDBExecute(
+        "INSERT INTO ycore_yla.store_gifts (gift_item_guid, item_entry, item_count, spell_id, note, sender_guid, sender_name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        gift:GetGUIDLow(),
+        itemEntry,
+        itemCount,
+        spellID,
+        note,
+        player:GetGUIDLow(),
+        player:GetName(),
+        os.time()
+    )
+
+    DeductPlayerCurrency(player, costType, totalCost)
+
+    player:SendBroadcastMessage("You created a " .. color.name .. " gift. Send or trade it to someone whenever you like.")
+end
+
 local function FormatGold(totalCost)
     local gold = math.floor(totalCost / 10000)
     local silver = math.floor((totalCost - gold * 10000) / 100)
@@ -332,6 +474,15 @@ local function FormatGold(totalCost)
 end
 
 local function PurchaseItem(player, itemID, quantity, totalCost, costType)
+    -- Direct purchases are class-restricted; gift purchases skip this function.
+    local template = GetItemTemplate(itemID)
+    if template and not IsClassAllowed(player, template:GetAllowableClass()) then
+        player:SendBroadcastMessage(
+            "This item is only for " .. (GetAllowableClassNames(template:GetAllowableClass()) or "another class") .. ". You can still buy it as a gift."
+        )
+        return
+    end
+
     local guid = player:GetGUIDLow()
     local initialCount = player:GetItemCount(itemID) or 0
 
@@ -394,7 +545,7 @@ local function PurchaseSpell(player, spellID, totalCost, costType)
 
     if spellID == 28271 or spellID == 28272 or spellID == 61025 or spellID == 61305 or spellID == 61721 or spellID == 61780 then
         if not (player:GetClass() == 8) then
-            player:SendBroadcastMessage("This spell can only be purchased by mages.")
+            player:SendBroadcastMessage("This spell is only for Mages. You can still buy it as a gift.")
             return
         end
     end
@@ -409,7 +560,7 @@ local function PurchaseSpell(player, spellID, totalCost, costType)
     end
 end
 
-function CustomShop.addItemOrSpell(player, serviceID)
+function CustomShop.addItemOrSpell(player, serviceID, giftColor, giftNote)
     local guid = player:GetGUIDLow()
     local now = os.time()
 
@@ -442,7 +593,9 @@ function CustomShop.addItemOrSpell(player, serviceID)
         return player:SendBroadcastMessage("You don't have enough currency to purchase this item.")
     end
 
-    if itemType == "item" then
+    if giftColor and giftColor > 0 then
+        CreateGift(player, entry, giftColor, giftNote)
+    elseif itemType == "item" then
         PurchaseItem(player, itemID, quantity, totalCost, costType)
     else
         PurchaseSpell(player, itemID, totalCost, costType)
@@ -455,4 +608,196 @@ end
 
 function CustomShop.openStoreSearch(player, search)
     player:SendAddonMessage("StoreOpenSearch", tostring(search or ""), 7, player)
+end
+
+local function BuildGiftLetterText(player, itemEntry, spellID, note, senderName)
+    local enclosed
+    if itemEntry > 0 then
+        local template = GetItemTemplate(itemEntry)
+        enclosed = (template and template:GetName()) or ("item " .. itemEntry)
+    elseif spellID > 0 then
+        local spellInfo = GetSpellInfo(spellID)
+        enclosed = (spellInfo and spellInfo:GetName()) or ("spell " .. spellID)
+    else
+        enclosed = "nothing"
+    end
+
+    local text = "Gift from "
+        .. ((senderName and senderName ~= "") and senderName or "someone")
+        .. " to "
+        .. player:GetName()
+        .. "\nEnclosed: "
+        .. enclosed
+
+    if note ~= "" then
+        text = text .. "\n\n" .. note
+    end
+
+    return text
+end
+
+-- Gifts are wrapped items carrying GIFT_MARKER in their text. Opening one
+-- sends CMSG_OPEN_ITEM, which is intercepted here before the core unwraps it.
+local function OnOpenItem(event, packet, player)
+    if not player then
+        return true
+    end
+
+    local item = player:GetItemByPos(packet:ReadUByte(), packet:ReadUByte())
+    if not item or item:GetText() ~= GIFT_MARKER then
+        return true
+    end
+
+    local itemGuid = item:GetGUID()
+    local giftGuid = item:GetGUIDLow()
+    local playerName = player:GetName()
+
+    CharDBQueryAsync(
+        "SELECT item_entry, item_count, spell_id, note, sender_name FROM ycore_yla.store_gifts WHERE gift_item_guid = "
+            .. giftGuid
+            .. " AND claimed_by = 0",
+        function(result)
+            if not result then
+                return
+            end
+
+            local itemEntry = result:GetUInt32(0)
+            local itemCount = result:GetUInt32(1)
+            local spellID = result:GetUInt32(2)
+            local note = result:GetString(3)
+            local senderName = result:GetString(4)
+
+            local opener = GetPlayerByName(playerName)
+            if not opener then
+                return
+            end
+
+            local gift = opener:GetItemByGUID(itemGuid)
+            if not gift then
+                return
+            end
+
+            if itemEntry > 0 then
+                local template = GetItemTemplate(itemEntry)
+                if template then
+                    if not IsClassAllowed(opener, template:GetAllowableClass()) then
+                        opener:SendBroadcastMessage(
+                            "This gift is only for " .. (GetAllowableClassNames(template:GetAllowableClass()) or "another class") .. "."
+                        )
+                        return
+                    end
+
+                    local maxCount = template:GetMaxCount()
+                    if maxCount and maxCount > 0 and (opener:GetItemCount(itemEntry, true) + itemCount) > maxCount then
+                        opener:SendBroadcastMessage("You already have this gift.")
+                        return
+                    end
+                end
+            end
+
+            if spellID > 0 then
+                if opener:HasSpell(spellID) then
+                    opener:SendBroadcastMessage("You already know this gift's spell.")
+                    return
+                end
+
+                local requiredClass = CLASS_RESTRICTED_SPELLS[spellID]
+                if requiredClass and opener:GetClass() ~= requiredClass then
+                    opener:SendBroadcastMessage("This gift is only for " .. GetClassName(requiredClass) .. "s.")
+                    return
+                end
+            end
+
+            local playerGuid = opener:GetGUIDLow()
+            CharDBExecute(
+                "UPDATE ycore_yla.store_gifts SET claimed_by = ?, claimed_at = ? WHERE gift_item_guid = ? AND claimed_by = 0",
+                playerGuid,
+                os.time(),
+                giftGuid
+            )
+
+            CharDBQueryAsync(
+                "SELECT claimed_by FROM ycore_yla.store_gifts WHERE gift_item_guid = " .. giftGuid,
+                function(claim)
+                    if not claim or claim:GetUInt32(0) ~= playerGuid then
+                        return
+                    end
+
+                    local receiver = GetPlayerByName(playerName)
+                    if not receiver then
+                        CharDBExecute(
+                            "UPDATE ycore_yla.store_gifts SET claimed_by = 0, claimed_at = 0 WHERE gift_item_guid = ? AND claimed_by = ?",
+                            giftGuid,
+                            playerGuid
+                        )
+                        return
+                    end
+
+                    local box = receiver:GetItemByGUID(itemGuid)
+                    if not box then
+                        CharDBExecute(
+                            "UPDATE ycore_yla.store_gifts SET claimed_by = 0, claimed_at = 0 WHERE gift_item_guid = ? AND claimed_by = ?",
+                            giftGuid,
+                            playerGuid
+                        )
+                        return
+                    end
+
+                    if itemEntry > 0 then
+                        local granted = receiver:AddItem(itemEntry, itemCount)
+                        if not granted or granted:GetCount() < itemCount then
+                            if granted then
+                                receiver:RemoveItem(granted, granted:GetCount())
+                            end
+
+                            CharDBExecute("UPDATE ycore_yla.store_gifts SET claimed_by = 0, claimed_at = 0 WHERE gift_item_guid = ?", giftGuid)
+                            receiver:SendBroadcastMessage("You have no room for this gift.")
+                            return
+                        end
+                    end
+
+                    if spellID > 0 then
+                        receiver:LearnSpell(spellID)
+                    end
+
+                    local letterText = BuildGiftLetterText(receiver, itemEntry, spellID, note, senderName)
+                    local letter = receiver:AddItem(GIFT_LETTER_ITEM_ID, 1)
+                    if letter then
+                        letter:SetText(letterText)
+                    else
+                        receiver:SendBroadcastMessage(letterText)
+                    end
+
+                    receiver:RemoveItem(box, 1)
+                    CharDBExecute("DELETE FROM ycore_yla.store_gifts WHERE gift_item_guid = ?", giftGuid)
+                    receiver:SendBroadcastMessage("You opened your gift.")
+                end
+            )
+        end
+    )
+
+    return false
+end
+
+if GetStateMapId() == -1 then
+    RegisterPacketEvent(0x0AC, 5, OnOpenItem) -- CMSG_OPEN_ITEM, PACKET_EVENT_ON_PACKET_RECEIVE
+    CharDBExecute([[
+        CREATE TABLE IF NOT EXISTS ycore_yla.store_gifts (
+            gift_item_guid INT UNSIGNED NOT NULL,
+            item_entry INT UNSIGNED NOT NULL DEFAULT 0,
+            item_count INT UNSIGNED NOT NULL DEFAULT 0,
+            spell_id INT UNSIGNED NOT NULL DEFAULT 0,
+            note TEXT NOT NULL,
+            sender_guid INT UNSIGNED NOT NULL DEFAULT 0,
+            sender_name VARCHAR(64) NOT NULL DEFAULT '',
+            created_at INT UNSIGNED NOT NULL DEFAULT 0,
+            claimed_by INT UNSIGNED NOT NULL DEFAULT 0,
+            claimed_at INT UNSIGNED NOT NULL DEFAULT 0,
+            PRIMARY KEY (gift_item_guid)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ]])
+else
+    for _, color in ipairs(GIFT_COLORS) do
+        RegisterItemEvent(color.itemID, 5, OnGiftRemove) -- ITEM_EVENT_ON_REMOVE
+    end
 end

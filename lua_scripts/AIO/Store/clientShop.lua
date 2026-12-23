@@ -35,6 +35,11 @@ local itemsInfo = {
         { id = 5041, name = "Demonic Scroll", itemType = "item", quantity = "1", costType = "Vote Tokens",    cost = 25 },
         { id = 5041, name = "Demonic Scroll", itemType = "item", quantity = "1", costType = "Community Tokens",    cost = 5 },
         { id = 4427, name = "Enchant Scroll", itemType = "item", quantity = "1", costType = "Community Tokens",    cost = 2 },
+        -- Gift wrappers
+        { id = 5042, name = "Red Ribboned Wrapping Paper", itemType = "item", quantity = "1", costType = "Activity Tokens", cost = 5 },
+        { id = 5048, name = "Blue Ribboned Wrapping Paper", itemType = "item", quantity = "1", costType = "Activity Tokens", cost = 5 },
+        { id = 17304, name = "Green Ribboned Wrapping Paper", itemType = "item", quantity = "1", costType = "Activity Tokens", cost = 5 },
+        { id = 17307, name = "Purple Ribboned Wrapping Paper", itemType = "item", quantity = "1", costType = "Activity Tokens", cost = 5 },
     },
     [1] = {
         --  Spells tab
@@ -121,7 +126,6 @@ local itemsInfo = {
         { id = 32616, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 32617, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 32622, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
-        { id = 33816, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 33818, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 35349, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 35350, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
@@ -136,7 +140,6 @@ local itemsInfo = {
         { id = 45180, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 46767, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 49646, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
-        { id = 49693, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 54847, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 54857, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
         { id = 56806, name = "pet", itemType = "item", quantity = "1", costType = "Vote Tokens", cost = 50 },
@@ -176,7 +179,6 @@ local itemsInfo = {
         { id = 32616, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 32617, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 32622, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
-        { id = 33816, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 33818, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 35349, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 35350, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
@@ -191,7 +193,6 @@ local itemsInfo = {
         { id = 45180, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 46767, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 49646, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
-        { id = 49693, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 54847, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 54857, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
         { id = 56806, name = "pet", itemType = "item", quantity = "1", costType = "Community Tokens", cost = 5 },
@@ -279,6 +280,7 @@ local UpdateCurrencyBalances
 local UpdateServiceCards
 local SelectTab
 local ShowPurchaseConfirm
+local ShowGiftDetails
 local searchBox
 local serverItemNames = {}
 local StoreClientHandlers = AIO.AddHandlers("CustomShopClient", {})
@@ -669,7 +671,7 @@ local function CreateServiceCard()
 
     card.BuyButton = CreateFrame("Button", nil, card)
     card.BuyButton:SetSize(104, 22)
-    card.BuyButton:SetPoint("BOTTOM", card, "BOTTOM", 0, 10)
+    card.BuyButton:SetPoint("BOTTOM", card, "BOTTOM", 0, 36)
     card.BuyButton:SetBackdrop(
         {
             bgFile = "Interface\\Buttons\\WHITE8X8",
@@ -685,6 +687,25 @@ local function CreateServiceCard()
     card.BuyButton.Text = card.BuyButton:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     card.BuyButton.Text:SetPoint("CENTER")
     card.BuyButton.Text:SetText("Buy now!")
+
+    card.GiftButton = CreateFrame("Button", nil, card)
+    card.GiftButton:SetSize(104, 22)
+    card.GiftButton:SetPoint("BOTTOM", card, "BOTTOM", 0, 10)
+    card.GiftButton:SetBackdrop(
+        {
+            bgFile = "Interface\\Buttons\\WHITE8X8",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            tile = false,
+            edgeSize = 10,
+            insets = { left = 3, right = 3, top = 3, bottom = 3 }
+        }
+    )
+    card.GiftButton:SetBackdropColor(0.25, 0.12, 0.28, 1)
+    card.GiftButton:SetBackdropBorderColor(0.55, 0.42, 0.20, 1)
+
+    card.GiftButton.Text = card.GiftButton:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    card.GiftButton.Text:SetPoint("CENTER")
+    card.GiftButton.Text:SetText("Gift Wrap")
 
     local function OnCardEnter(self)
         self:SetBackdropBorderColor(0.95, 0.80, 0.30, 1)
@@ -726,10 +747,31 @@ local function CreateServiceCard()
         GameTooltip:Hide()
     end
 
+    local function OnGiftEnter(self)
+        self:SetBackdropBorderColor(0.95, 0.80, 0.30, 1)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetHyperlink(card.entry.itemType .. ":" .. card.entry.id)
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(
+            "Price: " .. FormatCost(card.entry.cost, card.entry.costType) .. " " .. card.entry.costType,
+            1,
+            1,
+            1
+        )
+        GameTooltip:Show()
+    end
+
+    local function OnGiftLeave(self)
+        self:SetBackdropBorderColor(0.55, 0.42, 0.20, 1)
+        GameTooltip:Hide()
+    end
+
     card:SetScript("OnEnter", OnCardEnter)
     card:SetScript("OnLeave", OnCardLeave)
     card.BuyButton:SetScript("OnEnter", OnBuyEnter)
     card.BuyButton:SetScript("OnLeave", OnBuyLeave)
+    card.GiftButton:SetScript("OnEnter", OnGiftEnter)
+    card.GiftButton:SetScript("OnLeave", OnGiftLeave)
 
     card:SetScript(
         "OnClick",
@@ -746,6 +788,16 @@ local function CreateServiceCard()
             if card.entry and ShowPurchaseConfirm then
                 PlaySound("uChatScrollButton", "Master")
                 ShowPurchaseConfirm(card.entry, card.serviceKey)
+            end
+        end
+    )
+
+    card.GiftButton:SetScript(
+        "OnClick",
+        function()
+            if card.entry and ShowGiftDetails then
+                PlaySound("uChatScrollButton", "Master")
+                ShowGiftDetails(card.entry, card.serviceKey)
             end
         end
     )
@@ -817,6 +869,8 @@ end
 ----------------------------------------------------------------------------------------------
 
 local pendingPurchase
+local giftFrame
+local confirmMode = "purchase"
 
 local confirmFrame = CreateFrame("Frame", "YggdrasilStoreConfirmFrame", UIParent)
 confirmFrame:SetSize(380, 170)
@@ -862,12 +916,15 @@ local function CompletePurchase()
     local purchase = pendingPurchase
     pendingPurchase = nil
     confirmFrame:Hide()
+    if giftFrame then
+        giftFrame:Hide()
+    end
 
     if not purchase then
         return
     end
 
-    AIO.Handle("CustomShop", "addItemOrSpell", purchase.serviceKey)
+    AIO.Handle("CustomShop", "addItemOrSpell", purchase.serviceKey, purchase.giftColor, purchase.giftNote)
 
     local frame = CreateFrame("Frame")
     frame:SetScript(
@@ -887,13 +944,21 @@ confirmYes:SetScript("OnClick", CompletePurchase)
 confirmNo:SetScript(
     "OnClick",
     function()
-        pendingPurchase = nil
         confirmFrame:Hide()
+
+        if confirmMode == "gift" then
+            giftFrame:Show()
+            giftFrame:Raise()
+        else
+            pendingPurchase = nil
+        end
     end
 )
 
 ShowPurchaseConfirm = function(entry, serviceKey)
     pendingPurchase = { entry = entry, serviceKey = serviceKey }
+    confirmMode = "purchase"
+    confirmTitle:SetText("Confirm Purchase")
     local name = GetEntryDisplay(entry)
     confirmText:SetText(
         "Purchase " .. name .. " for " .. FormatCost(entry.cost, entry.costType) .. " " .. entry.costType .. "?"
@@ -901,6 +966,212 @@ ShowPurchaseConfirm = function(entry, serviceKey)
     confirmFrame:Show()
     confirmFrame:Raise()
 end
+
+-- Gift box entries, one per ribbon color. Keep in sync with serverShop.lua.
+local GIFT_COLORS = {
+    { name = "Red", itemID = 5043 },
+    { name = "Blue", itemID = 5044 },
+    { name = "Green", itemID = 17305 },
+    { name = "Purple", itemID = 17308 },
+}
+
+local selectedGiftColor = 1
+local colorButtons = {}
+local noteBox
+
+giftFrame = CreateFrame("Frame", "YggdrasilStoreGiftFrame", UIParent)
+giftFrame:SetSize(380, 320)
+giftFrame:SetPoint("CENTER")
+giftFrame:SetFrameStrata("TOOLTIP")
+giftFrame:SetBackdrop(
+    {
+        bgFile = "Interface\\AchievementFrame\\UI-Achievement-Parchment-Horizontal",
+        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+        tile = false,
+        edgeSize = 24,
+        insets = { left = 6, right = 6, top = 6, bottom = 6 }
+    }
+)
+giftFrame:SetBackdropColor(0.24, 0.19, 0.14, 1)
+giftFrame:SetBackdropBorderColor(0.65, 0.52, 0.20, 1)
+giftFrame:EnableMouse(true)
+giftFrame:Hide()
+
+local giftTitle = giftFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+giftTitle:SetPoint("TOP", giftFrame, "TOP", 0, -14)
+giftTitle:SetText("Gift Wrapping")
+giftTitle:SetTextColor(0.95, 0.82, 0.3)
+
+local giftQuestion = giftFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+giftQuestion:SetPoint("TOP", giftTitle, "BOTTOM", 0, -16)
+giftQuestion:SetWidth(330)
+giftQuestion:SetHeight(40)
+giftQuestion:SetJustifyH("CENTER")
+giftQuestion:SetWordWrap(true)
+giftQuestion:SetText("Choose a color and write a note for the recipient.")
+
+local giftDetailsGroup = CreateFrame("Frame", nil, giftFrame)
+giftDetailsGroup:SetAllPoints(giftFrame)
+
+local colorLabel = giftDetailsGroup:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+colorLabel:SetPoint("TOP", giftQuestion, "BOTTOM", 0, -8)
+colorLabel:SetText("Choose a ribbon color:")
+colorLabel:SetTextColor(0.95, 0.82, 0.3)
+
+local function UpdateGiftColorSelection()
+    for index, button in ipairs(colorButtons) do
+        if index == selectedGiftColor then
+            button:SetBackdropBorderColor(0.95, 0.80, 0.30, 1)
+        else
+            button:SetBackdropBorderColor(0.55, 0.42, 0.20, 1)
+        end
+    end
+end
+
+for index, color in ipairs(GIFT_COLORS) do
+    local button = CreateFrame("Button", nil, giftDetailsGroup)
+    button:SetSize(44, 44)
+    button:SetPoint("TOPLEFT", giftDetailsGroup, "TOPLEFT", 66 + (index - 1) * 64, -128)
+    button:SetBackdrop(
+        {
+            bgFile = "Interface\\Buttons\\WHITE8X8",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            tile = false,
+            edgeSize = 10,
+            insets = { left = 2, right = 2, top = 2, bottom = 2 }
+        }
+    )
+    button:SetBackdropColor(0, 0, 0, 0.35)
+    button:SetBackdropBorderColor(0.55, 0.42, 0.20, 1)
+
+    button.icon = button:CreateTexture(nil, "ARTWORK")
+    button.icon:SetPoint("TOPLEFT", 4, -4)
+    button.icon:SetPoint("BOTTOMRIGHT", -4, 4)
+    button.icon:SetTexture(GetItemIcon(color.itemID) or FALLBACK_ICON)
+    button.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+
+    button.colorIndex = index
+    button:SetScript(
+        "OnClick",
+        function(self)
+            selectedGiftColor = self.colorIndex
+            UpdateGiftColorSelection()
+            PlaySound("uChatScrollButton", "Master")
+        end
+    )
+
+    button:SetScript(
+        "OnEnter",
+        function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT", 4, 4)
+            GameTooltip:SetHyperlink("item:" .. GIFT_COLORS[self.colorIndex].itemID)
+            GameTooltip:Show()
+        end
+    )
+
+    button:SetScript(
+        "OnLeave",
+        function()
+            GameTooltip:Hide()
+        end
+    )
+
+    colorButtons[index] = button
+end
+
+local noteLabel = giftDetailsGroup:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+noteLabel:SetPoint("TOP", colorLabel, "BOTTOM", 0, -66)
+noteLabel:SetText("Gift note (optional):")
+noteLabel:SetTextColor(0.95, 0.82, 0.3)
+
+noteBox = CreateFrame("EditBox", nil, giftDetailsGroup)
+noteBox:SetSize(320, 62)
+noteBox:SetPoint("TOP", noteLabel, "BOTTOM", 0, -8)
+noteBox:SetAutoFocus(false)
+noteBox:SetMultiLine(true)
+noteBox:SetMaxLetters(200)
+noteBox:SetFont("Fonts\\FRIZQT__.TTF", 12)
+noteBox:SetTextColor(0.95, 0.85, 0.55)
+noteBox:SetTextInsets(8, 8, 8, 8)
+noteBox:SetBackdrop(
+    {
+        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Gold-Background",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = false,
+        edgeSize = 12,
+        insets = { left = 4, right = 4, top = 4, bottom = 4 }
+    }
+)
+noteBox:SetBackdropColor(0.30, 0.22, 0.10, 1)
+noteBox:SetBackdropBorderColor(0.55, 0.45, 0.15, 1)
+noteBox:SetScript(
+    "OnEscapePressed",
+    function(self)
+        self:ClearFocus()
+    end
+)
+
+local giftCreate = CreateFrame("Button", nil, giftDetailsGroup, "UIPanelButtonTemplate")
+giftCreate:SetSize(120, 24)
+giftCreate:SetPoint("BOTTOM", giftFrame, "BOTTOM", -70, 18)
+giftCreate:SetText("Create Gift")
+
+local giftCancel = CreateFrame("Button", nil, giftDetailsGroup, "UIPanelButtonTemplate")
+giftCancel:SetSize(100, 24)
+giftCancel:SetPoint("BOTTOM", giftFrame, "BOTTOM", 75, 18)
+giftCancel:SetText("Cancel")
+
+ShowGiftDetails = function(entry, serviceKey)
+    pendingPurchase = { entry = entry, serviceKey = serviceKey }
+    selectedGiftColor = 1
+    noteBox:SetText("")
+    UpdateGiftColorSelection()
+    giftFrame:Show()
+    giftFrame:Raise()
+    noteBox:SetFocus()
+end
+
+giftCreate:SetScript(
+    "OnClick",
+    function()
+        if not pendingPurchase then
+            giftFrame:Hide()
+            return
+        end
+
+        pendingPurchase.giftColor = selectedGiftColor
+        pendingPurchase.giftNote = nil
+        local note = noteBox:GetText()
+        if note and note:gsub("%s", "") ~= "" then
+            pendingPurchase.giftNote = note
+        end
+
+        local entry = pendingPurchase.entry
+        local name = GetEntryDisplay(entry)
+        confirmMode = "gift"
+        confirmTitle:SetText("Confirm Gift")
+        confirmText:SetText(
+            "Are you sure you would like to gift wrap "
+                .. name
+                .. " for "
+                .. FormatCost(entry.cost, entry.costType)
+                .. " "
+                .. entry.costType
+                .. "?"
+        )
+        giftFrame:Hide()
+        confirmFrame:Show()
+        confirmFrame:Raise()
+    end
+)
+
+giftCancel:SetScript(
+    "OnClick",
+    function()
+        pendingPurchase = nil
+        giftFrame:Hide()
+    end
+)
 
 ----------------------------------------------------------------------------------------------
 
