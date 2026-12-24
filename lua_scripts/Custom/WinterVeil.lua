@@ -34,53 +34,34 @@ local function ResolveWinterPlayer(name)
 end
 
 
-local function OnUseItem(event, player, item, target)
+local function ShowWinterVeilMenu(player)
    player:GossipClearMenu()
-   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_misc_gift_01:32:32:-22:0|tGreetings, "..player:GetName().."!\n \nYggdrasil's Grandfather Winter has a few gifts you can choose between. Which gift would you like to receive?\n \n ", 0, 10)
-   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_drink_11:32:32:-22:0|tSap of Yggdrasil\n \nRestores 3% of your health and mana per second for 25 sec. Binds to account. Can be consumed infinitely.\n \n ", 0, 1, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/inv_drink_11:32:32:-22:0|tSap of Yggdrasil")
-   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_misc_frostemblem_01:32:32:-22:0|t100 Emblems of Frost\n \nPurchase gear, Primordial Saronite and more with Emblems of Frost.\n \n ", 0, 2, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/inv_misc_frostemblem_01:32:32:-22:0|t100 Emblems of Frost")
-   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_fishingchair:32:32:-22:0|tFishing Chair\n \nRelax in Azeroth on a brand new reclined Fishing Chair.\n \n ", 0, 4, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/inv_fishingchair:32:32:-22:0|tFishing Chair")
-   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_misc_coin_01:32:32:-22:0|t100 Gold\n \nA generous gift of gold to help you on your adventures.\n \n ", 0, 6, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/inv_misc_coin_01:32:32:-22:0|t100 Gold")
-   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_potion_76:32:32:-22:0|tTwiggy's Tonic\n \nAn infinitely reusable 500 haste potion. Tastes a little like mulled wine.\n \n ", 0, 7, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/inv_drink_24_wrath:32:32:-22:0|tTwiggy's Tonic")
-   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_scroll_05:32:32:-22:0|tTwiggy's Scroll of Wisdom\n \nGive you and your party infinite scroll buffs.\n \n ", 0, 8, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/inv_scroll_05:32:32:-22:0|tTwiggy's Scroll of Wisdom")
-   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_helmet_67:32:32:-22:0|tSet of Red Winter Clothing\n \nJoin the ranks of one of Grandfather Winter's elves and goblins with a suitable outfit.\n \n ", 0, 9, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/inv_shirt_red_01:32:32:-22:0|tSet of Red Winter Clothing")
-   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_helmet_68:32:32:-22:0|tSet of Green Winter Clothing\n \nJoin the ranks of one of Grandfather Winter's elves and goblins with a suitable outfit.\n \n ", 0, 11, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/inv_shirt_green_01:32:32:-22:0|tSet of Green Winter Clothing")
+   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_misc_gift_01:32:32:-22:0|tGreetings, "..player:GetName().."!\n \nYggdrasil's Grandfather Winter has a few gifts you can choose between. Which gift would you like to receive?\n \n ", 0, 0)
+   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_potion_76:32:32:-22:0|tTwiggy's Tonic\n \nAn infinitely reusable 500 haste potion. Tastes a little like mulled wine.\n \n ", 0, 1, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/inv_potion_76:32:32:-22:0|tTwiggy's Tonic")
+   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_scroll_05:32:32:-22:0|tTwiggy's Scroll of Wisdom\n \nGive you and your party infinite scroll buffs.\n \n ", 0, 2, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/inv_scroll_05:32:32:-22:0|tTwiggy's Scroll of Wisdom")
+   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_drink_11:32:32:-22:0|tSap of Yggdrasil\n \nRestores 3% of your health and mana per second for 25 sec. Binds to account. Can be consumed infinitely.\n \n ", 0, 3, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/inv_drink_11:32:32:-22:0|tSap of Yggdrasil")
+   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_feather_13:32:32:-22:0|tFeathers of Azeroth\n \nWrap any mount in the Feathers of Azeroth, permitting its flight in old world areas.\n \n ", 0, 4, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/INV_Misc_Feather_01:32:32:-22:0|tFeathers of Azeroth")
+   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_misc_coin_01:32:32:-22:0|t100 Gold\n \nA generous gift of gold to help you on your adventures.\n \n ", 0, 5, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/inv_misc_coin_01:32:32:-22:0|t100 Gold")
+   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_scroll_05:32:32:-22:0|t5x Scroll of Limitless Enchanting\n \nUse these scrolls to choose new enchants for your items. Consumed on use.\n \n ", 0, 6, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/inv_scroll_05:32:32:-22:0|t5x Scroll of Limitless Enchanting")
+   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_misc_toy_10:32:32:-22:0|tToy Train Set\n \nAll Aboard! Places a toy train set on the ground.\n \n ", 0, 7, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/INV_Misc_ToysTrainset_01:32:32:-22:0|tToy Train Set")
+   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_misc_head_clockworkgnome_01:32:32:-22:0|tWind-Up Train Wrecker\n \nPlaces a wrecked toy train on the ground.\n \n ", 0, 8, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/INV_Misc_TrainWrecker_01:32:32:-22:0|tWind-Up Train Wrecker")
+   player:GossipMenuAddItem(0, "|TInterface/ICONS/INV_Misc_Toy_01:32:32:-22:0|tSteam Tonk Controller\n \nSummons a Steam Tonk.\n \n ", 0, 9, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/INV_Misc_Toy_01:32:32:-22:0|tSteam Tonk Controller")
+   player:GossipMenuAddItem(0, "|TInterface/ICONS/INV_Misc_Idol_01:32:32:-22:0|tCarved Ogre Idol\n \nPlace the idol and dance.\n \n ", 0, 10, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/INV_Misc_Idol_01:32:32:-22:0|tCarved Ogre Idol")
+   player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_misc_head_murloc_01:32:32:-22:0|tMurloc Costume\n \nTurns you into a murloc.\n \n ", 0, 11, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/INV_Misc_Costume_Murloc_01:32:32:-22:0|tMurloc Costume")
+   player:GossipMenuAddItem(0, "|TInterface/ICONS/INV_Misc_DiscoBall_01:32:32:-22:0|tD.I.S.C.O.\n \nDancer's Integrated Sonic Celebration Oscillator.\n \n ", 0, 12, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/INV_Misc_DiscoBall_01:32:32:-22:0|tD.I.S.C.O.")
    player:GossipSendMenu(12, player, 1035980)
+end
+
+local function OnUseItem(event, player, item, target)
+   ShowWinterVeilMenu(player)
    return false
 end
 
 local function OnGossipSelect(event, player, object, sender, intid, code, menu_id)
-   if intid == 10 then
-       player:GossipClearMenu()
-       player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_misc_gift_01:32:32:-22:0|tGreetings, "..player:GetName().."!\n \nYggdrasil's Grandfather Winter has a few gifts you can choose between. Which gift would you like to receive?\n \n ", 0, 10)
-       player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_drink_11:32:32:-22:0|tSap of Yggdrasil\n \nRestores 3% of your health and mana per second for 25 sec. Binds to account. Can be consumed infinitely.\n \n ", 0, 1, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/inv_drink_11:32:32:-22:0|tSap of Yggdrasil")
-       player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_misc_frostemblem_01:32:32:-22:0|t100 Emblems of Frost\n \nPurchase gear, Primordial Saronite and more with Emblems of Frost.\n \n ", 0, 2, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/inv_misc_frostemblem_01:32:32:-22:0|t100 Emblems of Frost")
-       player:GossipMenuAddItem(0, "|TInterface/ICONS/inv_fishingchair:32:32:-22:0|tFishing Chair\n \nRelax in Azeroth on a brand new reclined Fishing Chair.\n \n ", 0, 4, false, "Are you sure you want to select the following Winter Veil gift?\n\nThis will consume your wish list.\n \n|TInterface/ICONS/inv_fishingchair:32:32:-22:0|tFishing Chair")
-       player:GossipSendMenu(12, player, 1035980)
+   if intid == 0 then
+       ShowWinterVeilMenu(player)
        return false
    elseif intid == 1 then
-       player:AddItem(1072, 1)
-       player:RemoveItem(christmasGiftID, 1)
-   elseif intid == 2 then
-       if not (player:GetLevel() == 80) then
-           player:SendAreaTriggerMessage("You must be level 80 to accept this gift!")
-           player:GossipComplete()
-           return false
-       end
-       player:AddItem(49426, 100)
-       player:RemoveItem(christmasGiftID, 1)
-   elseif intid == 4 then
-       if player:HasItem(33223, 1, true) then
-           player:SendAreaTriggerMessage("You already have this item!")
-           player:GossipComplete()
-           return false
-       end
-       player:AddItem(33223, 1)
-       player:RemoveItem(christmasGiftID, 1)
-   elseif intid == 6 then
-       player:ModifyMoney(1000000)
-       player:RemoveItem(christmasGiftID, 1)
-   elseif intid == 7 then
        if player:GetLevel() < 70 then
            player:SendAreaTriggerMessage("You must be at least level 70 to receive this gift.")
            player:GossipComplete()
@@ -93,7 +74,7 @@ local function OnGossipSelect(event, player, object, sender, intid, code, menu_i
        end
        player:AddItem(23578, 1)
        player:RemoveItem(christmasGiftID, 1)
-   elseif intid == 8 then
+   elseif intid == 2 then
        if player:GetLevel() < 70 then
            player:SendAreaTriggerMessage("You must be at least level 70 to receive this gift.")
            player:GossipComplete()
@@ -106,58 +87,71 @@ local function OnGossipSelect(event, player, object, sender, intid, code, menu_i
        end
        player:AddItem(41415, 1)
        player:RemoveItem(christmasGiftID, 1)
+   elseif intid == 3 then
+       player:AddItem(1072, 1)
+       player:RemoveItem(christmasGiftID, 1)
+   elseif intid == 4 then
+       if not (player:HasSpell(34091) or player:HasSpell(34090)) then
+           player:SendAreaTriggerMessage("You must know how to fly (150% flying speed or faster) to receive this gift.")
+           player:GossipComplete()
+           return false
+       end
+       player:AddItem(20739, 1)
+       player:RemoveItem(christmasGiftID, 1)
+   elseif intid == 5 then
+       player:ModifyMoney(1000000)
+       player:RemoveItem(christmasGiftID, 1)
+   elseif intid == 6 then
+       player:AddItem(4427, 5)
+       player:RemoveItem(christmasGiftID, 1)
+   elseif intid == 7 then
+       if player:HasItem(44606, 1, true) then
+           player:SendAreaTriggerMessage("You already have this item!")
+           player:GossipComplete()
+           return false
+       end
+       player:AddItem(44606, 1)
+       player:RemoveItem(christmasGiftID, 1)
+   elseif intid == 8 then
+       if player:HasItem(45057, 1, true) then
+           player:SendAreaTriggerMessage("You already have this item!")
+           player:GossipComplete()
+           return false
+       end
+       player:AddItem(45057, 1)
+       player:RemoveItem(christmasGiftID, 1)
    elseif intid == 9 then
-       if player:HasItem(21524, 1, true) or player:HasItem(34085, 1, true) then
+       if player:HasItem(22728, 1, true) then
            player:SendAreaTriggerMessage("You already have this item!")
            player:GossipComplete()
            return false
        end
-       local item1Added = player:AddItem(21524, 1)
-       local item2Added = player:AddItem(34085, 1)
-       
-       if item1Added and item2Added then
-           player:RemoveItem(christmasGiftID, 1)
-       elseif item1Added and not item2Added then
-           player:RemoveItem(21524, 1)
-           player:SendBroadcastMessage("Your bags are full!")
-           player:GossipComplete()
-           return false
-       elseif not item1Added and item2Added then
-           player:RemoveItem(34085, 1)
-           player:SendBroadcastMessage("Your bags are full!")
-           player:GossipComplete()
-           return false
-       else
-           player:SendBroadcastMessage("Your bags are full!")
+       player:AddItem(22728, 1)
+       player:RemoveItem(christmasGiftID, 1)
+   elseif intid == 10 then
+       if player:HasItem(49704, 1, true) then
+           player:SendAreaTriggerMessage("You already have this item!")
            player:GossipComplete()
            return false
        end
+       player:AddItem(49704, 1)
+       player:RemoveItem(christmasGiftID, 1)
    elseif intid == 11 then
-       if player:HasItem(21525, 1, true) or player:HasItem(34087, 1, true) then
+       if player:HasItem(33079, 1, true) then
            player:SendAreaTriggerMessage("You already have this item!")
            player:GossipComplete()
            return false
        end
-       local item1Added = player:AddItem(21525, 1)
-       local item2Added = player:AddItem(34087, 1)
-       
-       if item1Added and item2Added then
-           player:RemoveItem(christmasGiftID, 1)
-       elseif item1Added and not item2Added then
-           player:RemoveItem(21525, 1)
-           player:SendBroadcastMessage("Your bags are full!")
-           player:GossipComplete()
-           return false
-       elseif not item1Added and item2Added then
-           player:RemoveItem(34087, 1)
-           player:SendBroadcastMessage("Your bags are full!")
-           player:GossipComplete()
-           return false
-       else
-           player:SendBroadcastMessage("Your bags are full!")
+       player:AddItem(33079, 1)
+       player:RemoveItem(christmasGiftID, 1)
+   elseif intid == 12 then
+       if player:HasItem(38301, 1, true) then
+           player:SendAreaTriggerMessage("You already have this item!")
            player:GossipComplete()
            return false
        end
+       player:AddItem(38301, 1)
+       player:RemoveItem(christmasGiftID, 1)
    end
    player:GossipComplete()
 end
@@ -169,18 +163,15 @@ local function OnLogin(event, player)
     local currentDay = tonumber(os.date("%d"))
     
     local isInRange = false
-    if currentYear == 2025 then
-        if currentMonth == 12 and currentDay >= 13 then
-            isInRange = true
-        elseif currentMonth == 1 and currentDay <= 13 then
-            isInRange = true
-        end
+    if (currentYear == 2026 and currentMonth == 12 and currentDay >= 24)
+        or (currentYear == 2027 and currentMonth == 1 and currentDay <= 24) then
+        isInRange = true
     end
     
     if isInRange then
         local guid = player:GetGUIDLow()
         
-        CharDBQueryAsync(string.format("SELECT guid FROM ycore_yla.character_gift_events WHERE guid = %d AND event = 'Veil2025'", guid), function(result)
+        CharDBQueryAsync(string.format("SELECT guid FROM ycore_yla.character_gift_events WHERE guid = %d AND event = 'Veil2026'", guid), function(result)
             if not result then
                 local player = ResolveWinterPlayer(name)
                 if not player then return end
@@ -188,7 +179,7 @@ local function OnLogin(event, player)
                     player:AddItem(41404, 1)
                 end
                 if player:HasItem(41404, 1) then
-                    CharDBExecute(string.format("INSERT INTO ycore_yla.character_gift_events (guid, event, awarded, date) VALUES (%d, 'Veil2025', 1, '%s')", guid, os.date("%Y-%m-%d %H:%M:%S")))
+                    CharDBExecute(string.format("INSERT INTO ycore_yla.character_gift_events (guid, event, awarded, date) VALUES (%d, 'Veil2026', 1, '%s')", guid, os.date("%Y-%m-%d %H:%M:%S")))
                 end
             end
         end)
