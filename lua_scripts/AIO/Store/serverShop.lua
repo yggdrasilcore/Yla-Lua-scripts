@@ -779,6 +779,14 @@ local function OnOpenItem(event, packet, player)
     return false
 end
 
+local function OnGiftRemove(event, player, item)
+    if not item or item:GetText() ~= GIFT_MARKER then
+        return
+    end
+
+    CharDBExecute("DELETE FROM ycore_yla.store_gifts WHERE gift_item_guid = ?", item:GetGUIDLow())
+end
+
 if GetStateMapId() == -1 then
     RegisterPacketEvent(0x0AC, 5, OnOpenItem) -- CMSG_OPEN_ITEM, PACKET_EVENT_ON_PACKET_RECEIVE
     CharDBExecute([[
