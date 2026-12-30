@@ -19,8 +19,7 @@ local GIFT_COLORS = {
 -- Marker stored in the gift item's text so the open hook can recognise it.
 local GIFT_MARKER = "yggdrasil-gift"
 
--- Gift Letter item (see yggdrasilcore data/sql/updates/db_world/2026_12_24_00.sql).
-local GIFT_LETTER_ITEM_ID = 99001
+local GIFT_LETTER_ITEM_ID = 1492
 local NOTE_MAX_LENGTH = 200
 
 -- Store spells that only a specific class can use (mirrors PurchaseSpell).
@@ -48,6 +47,11 @@ if GetStateMapId() == -1 then -- World state only, avoids concurrent DDL from ma
             claimed_at INT UNSIGNED NOT NULL DEFAULT 0,
             PRIMARY KEY (gift_item_guid)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ]])
+
+    WorldDBExecute([[
+        REPLACE INTO `item_template` VALUES
+        (1492,0,8,-1,'Gift Letter',7798,1,0,0,1,0,0,0,-1,-1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-1,0,-1,0,0,0,0,-1,0,-1,0,0,0,0,-1,0,-1,0,0,0,0,-1,0,-1,0,0,0,0,-1,0,-1,0,'A letter accompanying a gift.',0,0,1,0,0,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-1,0,0,0,0,'',0,0,0,0,0,12340);
     ]])
 end
 
